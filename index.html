@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Tugas Mahasiswa - CRUD</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .task-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .task-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .filter-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">P</div>
+                <h1 class="text-xl font-bold tracking-tight">Portal<span class="text-blue-600">Tugas</span></h1>
+            </div>
+            <button onclick="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="12 4v16m8-8H4"></path></svg>
+                Tambah Tugas
+            </button>
+        </div>
+    </nav>
+
+    <!-- Header & Filter -->
+    <header class="max-w-6xl mx-auto px-4 py-10 text-center">
+        <h2 class="text-3xl font-extrabold text-slate-900 mb-4">Manajemen Tugas Kuliah</h2>
+        <div class="flex flex-wrap justify-center gap-3 mb-8" id="filter-container">
+            <button onclick="filterTasks('Semua')" class="filter-btn active px-6 py-2 rounded-full border border-slate-300 text-sm font-semibold transition-all">Semua</button>
+            <button onclick="filterTasks('Koding')" class="filter-btn px-6 py-2 rounded-full border border-slate-300 text-sm font-semibold transition-all">Koding</button>
+            <button onclick="filterTasks('Desain')" class="filter-btn px-6 py-2 rounded-full border border-slate-300 text-sm font-semibold transition-all">Desain</button>
+            <button onclick="filterTasks('Teori')" class="filter-btn px-6 py-2 rounded-full border border-slate-300 text-sm font-semibold transition-all">Teori</button>
+        </div>
+    </header>
+
+    <!-- Task Grid -->
+    <main class="max-w-6xl mx-auto px-4 pb-20">
+        <div id="task-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards Rendered Here -->
+        </div>
+        <div id="empty-state" class="hidden text-center py-20 text-slate-400 italic">
+            Belum ada tugas dalam kategori ini.
+        </div>
+    </main>
+
+    <!-- Modal Form (Add/Edit) -->
+    <div id="task-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 id="modal-title" class="font-bold text-lg text-slate-800">Tambah Tugas Baru</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="task-form" class="p-6 space-y-4">
+                <input type="hidden" id="task-id">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Mata Kuliah / Judul</label>
+                    <input type="text" id="form-title" required class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Contoh: Struktur Data">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Kategori</label>
+                        <select id="form-category" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Koding">Koding</option>
+                            <option value="Desain">Desain</option>
+                            <option value="Teori">Teori</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Kesulitan</label>
+                        <select id="form-difficulty" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deadline</label>
+                    <input type="text" id="form-deadline" required class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Contioh: 25 Mei 2025">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deskripsi</label>
+                    <textarea id="form-description" rows="3" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Detail tugas..."></textarea>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeModal()" class="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-slate-600 font-semibold hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi Data: Cek LocalStorage dulu, jika kosong gunakan data default
+        let assignments = JSON.parse(localStorage.getItem('portal_tugas_data')) || [
+            { id: 1, title: "Contoh: Implementasi BST", category: "Koding", deadline: "25 April 2025", description: "Selamat datang! Anda bisa menghapus atau mengedit tugas ini.", difficulty: "Hard", color: "blue" }
+        ];
+
+        let currentFilter = 'Semua';
+        const categoryColors = { 'Koding': 'blue', 'Desain': 'purple', 'Teori': 'emerald' };
+
+        // Fungsi untuk menyimpan ke LocalStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('portal_tugas_data', JSON.stringify(assignments));
+        }
+
+        // Render Cards
+        function renderTasks(filter = currentFilter) {
+            currentFilter = filter;
+            const grid = document.getElementById('task-grid');
+            const emptyState = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            const data = filter === 'Semua' ? assignments : assignments.filter(t => t.category === filter);
+            
+            if (data.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                data.forEach(task => {
+                    const card = `
+                        <article class="task-card bg-white rounded-2xl border border-slate-200 p-6 flex flex-col h-full relative group">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-${task.color}-100 text-${task.color}-700">
+                                    ${task.category}
+                                </span>
+                                <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button onclick="editTask(${task.id})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md" title="Edit">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                    <button onclick="deleteTask(${task.id})" class="p-1.5 text-red-600 hover:bg-red-50 rounded-md" title="Hapus">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-2">${task.title}</h3>
+                            <p class="text-slate-600 text-sm mb-6 flex-grow">${task.description}</p>
+                            <div class="pt-4 border-t border-slate-100 mt-auto flex justify-between items-center">
+                                <span class="text-xs font-semibold text-slate-400 italic">${task.difficulty}</span>
+                                <span class="text-xs font-bold text-slate-700">${task.deadline}</span>
+                            </div>
+                        </article>
+                    `;
+                    grid.innerHTML += card;
+                });
+            }
+        }
+
+        // CRUD Logic
+        window.openModal = function(id = null) {
+            const modal = document.getElementById('task-modal');
+            const form = document.getElementById('task-form');
+            const title = document.getElementById('modal-title');
+            form.reset();
+            document.getElementById('task-id').value = '';
+            
+            if (id) {
+                const task = assignments.find(t => t.id === id);
+                title.innerText = 'Edit Tugas';
+                document.getElementById('task-id').value = task.id;
+                document.getElementById('form-title').value = task.title;
+                document.getElementById('form-category').value = task.category;
+                document.getElementById('form-difficulty').value = task.difficulty;
+                document.getElementById('form-deadline').value = task.deadline;
+                document.getElementById('form-description').value = task.description;
+            } else {
+                title.innerText = 'Tambah Tugas Baru';
+            }
+            modal.classList.remove('hidden');
+        };
+
+        window.closeModal = function() {
+            document.getElementById('task-modal').classList.add('hidden');
+        };
+
+        document.getElementById('task-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('task-id').value;
+            const category = document.getElementById('form-category').value;
+            
+            const taskData = {
+                id: id ? parseInt(id) : Date.now(),
+                title: document.getElementById('form-title').value,
+                category: category,
+                deadline: document.getElementById('form-deadline').value,
+                description: document.getElementById('form-description').value,
+                difficulty: document.getElementById('form-difficulty').value,
+                color: categoryColors[category] || 'blue'
+            };
+
+            if (id) {
+                const index = assignments.findIndex(t => t.id === parseInt(id));
+                assignments[index] = taskData;
+            } else {
+                assignments.push(taskData);
+            }
+
+            saveToLocalStorage(); // Simpan ke storage setiap ada perubahan
+            closeModal();
+            renderTasks();
+        });
+
+        window.deleteTask = function(id) {
+            const modalConfirm = confirm('Hapus tugas ini?');
+            if(modalConfirm) {
+                assignments = assignments.filter(t => t.id !== id);
+                saveToLocalStorage(); // Simpan ke storage setelah hapus
+                renderTasks();
+            }
+        };
+
+        window.editTask = function(id) {
+            openModal(id);
+        };
+
+        window.filterTasks = function(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.innerText === category ? btn.classList.add('active') : btn.classList.remove('active');
+            });
+            renderTasks(category);
+        };
+
+        document.addEventListener('DOMContentLoaded', () => renderTasks('Semua'));
+    </script>
+</body>
+</html>
